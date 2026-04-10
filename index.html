@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MoneyCoach Pro | Financial Architect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        fin_bg: '#111317', // Deep slate background
+                        fin_sidebar: '#181A1F', // Darker sidebar
+                        fin_card: '#1D2026', // Main card background
+                        fin_border: '#272A31', // Subtle dark border
+                        fin_accent: '#5E74F2', // Cobalt blue accent
+                        fin_accent_hover: '#4C60C9', // Darker cobalt for hover
+                        fin_text: '#E2E8F0', // General light text
+                        fin_text_muted: '#A0AEC0', // Muted text
+                        fin_success: '#4ADE80', // Emerald green
+                        fin_danger: '#F87171', // Red for warnings
+                    },
+                    fontFamily: {
+                        jakarta: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                },
+            },
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #111317; color: #E2E8F0; }
+        
+        /* Custom UI element styling that goes beyond tailwind classes */
+        .glass-card { 
+            background: #1D2026; 
+            border: 1px solid #272A31; 
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2); 
+            transition: all 0.2s; 
+        }
+        .glass-card:hover { 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3); 
+            border-color: #3F444F;
+        }
+
+        /* Animation for new entries */
+        .animate-in { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Custom Scrollbar for a premium look */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #181A1F; }
+        ::-webkit-scrollbar-thumb { background: #3F444F; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+    <aside class="w-full md:w-80 p-8 flex flex-col gap-8 bg-fin_sidebar border-r border-fin_border">
+        <div>
+            <h1 class="text-2xl font-bold text-fin_accent tracking-tight">MoneyCoach<span class="text-fin_text">.</span></h1>
+            <p class="text-fin_text_muted text-xs font-semibold uppercase tracking-widest mt-1">Professional Edition</p>
+        </div>
+
+        <div class="space-y-4">
+            <h2 class="text-sm font-bold text-fin_text_muted uppercase tracking-tighter">My Categories</h2>
+            <div id="category-list" class="flex flex-wrap gap-2">
+                </div>
+            <div class="flex gap-2">
+                <input type="text" id="new-cat-input" placeholder="Add custom..." class="w-full text-xs p-3 bg-fin_bg border border-fin_border rounded-lg focus:ring-2 focus:ring-fin_accent outline-none text-fin_text placeholder-fin_text_muted">
+                <button onclick="uiAddCategory()" class="p-3 bg-fin_accent hover:bg-fin_accent_hover text-white rounded-lg">+</button>
+            </div>
+        </div>
+
+        <nav class="space-y-2 mt-auto">
+            <div class="p-5 bg-fin_bg rounded-xl border border-fin_border">
+                <p class="text-xs font-bold text-fin_accent uppercase mb-1">Monthly Budget Limit</p>
+                <div class="relative flex items-center">
+                    <span class="absolute left-0 text-fin_text text-xl font-bold">$</span>
+                    <input type="number" id="budget-input" onchange="uiUpdateBudget()" class="bg-transparent text-xl font-bold w-full outline-none text-fin_text pl-6" value="5000">
+                </div>
+                <p class="text-[10px] text-fin_text_muted">Click value to edit</p>
+            </div>
+        </nav>
+    </aside>
+
+    <main class="flex-1 p-6 md:p-12 overflow-y-auto bg-fin_bg">
+        
+        <header class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+            <div class="glass-card p-6 rounded-2xl">
+                <p class="text-fin_text_muted text-xs font-bold uppercase mb-1">Total Spending</p>
+                <h3 class="text-3xl font-bold text-fin_text" id="metric-total">$0.00</h3>
+            </div>
+            <div class="glass-card p-6 rounded-2xl border-l-4 border-l-fin_accent hover:border-l-5 transition-all">
+                <p class="text-fin_text_muted text-xs font-bold uppercase mb-1">Top Category</p>
+                <h3 class="text-3xl font-bold text-fin_accent" id="metric-top">-</h3>
+            </div>
+            <div id="metric-status-card" class="p-6 rounded-2xl flex flex-col justify-center border-l-4 border-l-fin_success">
+                <p class="text-xs font-bold uppercase mb-1 text-fin_text_muted">Budget Status</p>
+                <h3 class="text-xl font-bold" id="metric-status">Scanning...</h3>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div class="lg:col-span-4">
+                <div class="glass-card p-8 rounded-3xl sticky top-8">
+                    <h2 class="text-xl font-bold mb-6 text-fin_text">Log Expense</h2>
+                    <div class="space-y-5">
+                        <div>
+                            <label class="text-[10px] font-bold text-fin_text_muted uppercase ml-1">Date</label>
+                            <input type="date" id="exp-date" class="w-full mt-1 p-3 bg-fin_bg border border-fin_border rounded-xl outline-none focus:border-fin_accent text-fin_text [color-scheme:dark]">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-fin_text_muted uppercase ml-1">Category</label>
+                            <select id="exp-cat" class="w-full mt-1 p-3 bg-fin_bg border border-fin_border rounded-xl outline-none focus:border-fin_accent text-fin_text appearance-none [color-scheme:dark]"></select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-fin_text_muted uppercase ml-1">Amount ($)</label>
+                            <input type="number" id="exp-amt" placeholder="0.00" class="w-full mt-1 p-3 bg-fin_bg border border-fin_border rounded-xl outline-none focus:border-fin_accent font-bold text-fin_text">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-fin_text_muted uppercase ml-1">Note</label>
+                            <input type="text" id="exp-note" placeholder="What was this for?" class="w-full mt-1 p-3 bg-fin_bg border border-fin_border rounded-xl outline-none focus:border-fin_accent text-fin_text placeholder-fin_text_muted">
+                        </div>
+                        <button onclick="uiSubmitExpense()" class="w-full bg-fin_accent hover:bg-fin_accent_hover text-white py-4 rounded-2xl font-bold shadow-lg shadow-black/30 active:scale-95 transition-all">Record Transaction</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-fin_text">Transaction History</h2>
+                    <div class="relative">
+                        <input type="text" id="search-bar" oninput="renderList()" placeholder="Filter entries..." class="pl-10 pr-4 py-2 border border-fin_border bg-fin_sidebar text-fin_text rounded-full text-sm outline-none focus:ring-2 focus:ring-fin_accent">
+                        <span class="absolute left-4 top-2.5 opacity-30 text-xs">🔍</span>
+                    </div>
+                </div>
+
+                <div id="ledger-list" class="space-y-3">
+                    </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- OOP BACKEND (Logic & Persistence) ---
+        class Expense {
+            #date; #category; #amount; #note; 
+            constructor(d, c, a, n) {
+                this.#date = d;
+                this.#category = c;
+                this.#amount = parseFloat(a);
+                this.#note = n;
+            }
+            get data() { return { date: this.#date, category: this.#category, amount: this.#amount, note: this.#note }; }
+        }
+
+        class BudgetManager {
+            #expenses = [];
+            #categories = ["Food", "Transport", "Leisure", "Bills"];
+            #limit = 5000;
+
+            constructor() {
+                this.load();
+            }
+
+            addExpense(d, c, a, n) {
+                if (a <= 0) throw new Error("Enter a valid amount");
+                const e = new Expense(d, c, a, n);
+                this.#expenses.push(e);
+                this.save();
+            }
+
+            addCategory(name) {
+                if (name && !this.#categories.includes(name)) {
+                    this.#categories.push(name);
+                    this.save();
+                }
+            }
+
+            deleteCategory(name) {
+                this.#categories = this.#categories.filter(c => c !== name);
+                this.save();
+            }
+
+            setLimit(l) { this.#limit = l; this.save(); }
+
+            getStats() {
+                const total = this.#expenses.reduce((s, e) => s + e.data.amount, 0);
+                const cats = {};
+                this.#expenses.forEach(e => cats[e.data.category] = (cats[e.data.category] || 0) + e.data.amount);
+                const top = Object.keys(cats).reduce((a, b) => cats[a] > cats[b] ? a : b, '-');
+                return { total, top, limit: this.#limit, categories: this.#categories, history: this.#expenses };
+            }
+
+            save() {
+                localStorage.setItem('coach_exp', JSON.stringify(this.#expenses.map(e => e.data)));
+                localStorage.setItem('coach_cats', JSON.stringify(this.#categories));
+                localStorage.setItem('coach_limit', this.#limit);
+            }
+
+            load() {
+                const e = JSON.parse(localStorage.getItem('coach_exp')) || [];
+                this.#expenses = e.map(x => new Expense(x.date, x.category, x.amount, x.note));
+                this.#categories = JSON.parse(localStorage.getItem('coach_cats')) || ["Food", "Transport", "Leisure", "Bills"];
+                this.#limit = parseFloat(localStorage.getItem('coach_limit')) || 5000;
+            }
+        }
+
+        // --- UI FRONTEND (Rendering) ---
+        const coach = new BudgetManager();
+
+        function render() {
+            const stats = coach.getStats();
+
+            // 1. Update Metrics
+            document.getElementById('metric-total').innerText = `$${stats.total.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+            document.getElementById('metric-top').innerText = stats.top;
+            document.getElementById('budget-input').value = stats.limit;
+
+            const statusCard = document.getElementById('metric-status-card');
+            const statusText = document.getElementById('metric-status');
+            if (stats.total > stats.limit) {
+                statusCard.className = "p-6 rounded-2xl bg-fin_danger/10 text-fin_danger border border-fin_danger/30 border-l-4 border-l-fin_danger";
+                statusText.innerText = `OVER BUDGET`;
+            } else {
+                statusCard.className = "p-6 rounded-2xl bg-fin_success/10 text-fin_success border border-fin_success/30 border-l-4 border-l-fin_success";
+                statusText.innerText = "SAFE";
+            }
+
+            // 2. Update Categories in Sidebar & Select
+            const catList = document.getElementById('category-list');
+            const catSelect = document.getElementById('exp-cat');
+            catList.innerHTML = '';
+            catSelect.innerHTML = '';
+            stats.categories.forEach(c => {
+                catList.innerHTML += `<span class="px-4 py-2 bg-fin_bg border border-fin_border text-fin_text rounded-full text-[10px] font-bold flex items-center gap-2">${c} <button onclick="uiRemoveCategory('${c}')" class="text-fin_text_muted hover:text-fin_danger">×</button></span>`;
+                catSelect.innerHTML += `<option value="${c}">${c}</option>`;
+            });
+
+            // 3. Render Transaction List
+            renderList();
+        }
+
+        function renderList() {
+            const stats = coach.getStats();
+            const search = document.getElementById('search-bar').value.toLowerCase();
+            const listDiv = document.getElementById('ledger-list');
+            listDiv.innerHTML = '';
+            
+            const filtered = stats.history.filter(e => e.data.note.toLowerCase().includes(search) || e.data.category.toLowerCase().includes(search));
+            
+            if (filtered.length === 0) {
+                listDiv.innerHTML = `<div class="text-center p-12 text-fin_text_muted text-xs border border-dashed border-fin_border rounded-2xl bg-fin_card">No transactions matching filter.</div>`;
+                return;
+            }
+
+            [...filtered].reverse().forEach(e => {
+                const { date, category, amount, note } = e.data;
+                const dateObj = new Date(date);
+                // Formatting date: Apr 22, 2024
+                const formattedDate = dateObj.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+                
+                listDiv.innerHTML += `
+                    <div class="glass-card p-5 rounded-2xl flex justify-between items-center animate-in">
+                        <div class="flex items-center gap-4">
+                            <div class="w-10 h-10 rounded-full bg-fin_accent/10 text-fin_accent flex items-center justify-center font-bold text-xs">
+                                ${category[0]}
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-fin_text">${note}</h4>
+                                <p class="text-[10px] text-fin_text_muted font-bold uppercase tracking-tight">${formattedDate} • ${category}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-lg font-bold text-fin_text">-$${amount.toFixed(2)}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // UI ACTIONS
+        function uiSubmitExpense() {
+            const d = document.getElementById('exp-date').value;
+            const c = document.getElementById('exp-cat').value;
+            const a = document.getElementById('exp-amt').value;
+            const n = document.getElementById('exp-note').value;
+            if(!d || !a) return alert("Fill in required fields");
+            coach.addExpense(d, c, a, n);
+            render();
+            document.getElementById('exp-amt').value = '';
+            document.getElementById('exp-note').value = '';
+        }
+
+        function uiAddCategory() {
+            const input = document.getElementById('new-cat-input');
+            coach.addCategory(input.value);
+            input.value = '';
+            render();
+        }
+
+        function uiRemoveCategory(name) {
+            coach.deleteCategory(name);
+            render();
+        }
+
+        function uiUpdateBudget() {
+            const val = document.getElementById('budget-input').value;
+            coach.setLimit(parseFloat(val));
+            render();
+        }
+
+        // Set default date to today
+        document.getElementById('exp-date').valueAsDate = new Date();
+        render();
+    </script>
+</body>
+</html>
